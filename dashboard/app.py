@@ -354,7 +354,14 @@ def main():
 
         url = st.text_input("URL (TikTok / Instagram)")
         headless = st.checkbox("Modo headless (sin ventana)", value=True)
-        min_views = st.number_input("Min views (solo TikTok - opcional)", min_value=0, value=0, step=1000)
+        # En TikTok las views pueden variar mucho; evitar step fijo grande (ej: 0 o 1000).
+        min_views = st.number_input(
+            "Min views (solo TikTok - opcional)",
+            min_value=0,
+            value=0,
+            step=100,
+        )
+
 
         if st.button("⚡ Analizar URL", type="primary", key="analyze_url_btn") and url:
 
@@ -399,16 +406,24 @@ def main():
                     rec_niches = []
                     rec_topics = []
                     rec_hook_ideas = {}
+
                     desc = d.get("description") or ""
-                    if desc and "{\"niches\"" in desc:
-                        try:
-                            json_blob = desc[desc.index("{") :]
+                    # Robustecemos el parseo: el JSON embebido puede no contener exactamente "{\"niches\"".
+                    try:
+                        json_start = desc.find("{")
+                        json_end = desc.rfind("}")
+                        if json_start != -1 and json_end != -1 and json_end > json_start:
+                            json_blob = desc[json_start : json_end + 1]
                             payload = json.loads(json_blob)
                             rec_niches = payload.get("niches") or []
                             rec_topics = payload.get("topics") or []
                             rec_hook_ideas = payload.get("hook_ideas") or {}
-                        except Exception:
-                            pass
+                    except Exception:
+                        pass
+
+
+
+
 
                     st.subheader("🧠 Recomendaciones (Marketing Tech)\n")
                     if rec_niches:
